@@ -56,6 +56,7 @@ from ..utils import (
     SmsMessage,
     decode_byte_data,
     find_available_username,
+    format_station_id,
     generate_sms_token,
     get_sms_default_valid_until,
     load_model,
@@ -359,7 +360,25 @@ class AbstractRadiusReply(
         return self.username
 
 
-class AbstractRadiusAccounting(OrgMixin, models.Model):
+class StationIdMixin:
+    def _format_station_ids(self, update_fields=None):
+        if not app_settings.STATION_ID_MAC_FORMAT:
+            return
+        for field in ("called_station_id", "calling_station_id"):
+            if update_fields is None or field in update_fields:
+                setattr(self, field, format_station_id(getattr(self, field)))
+
+    def clean(self):
+        super().clean()
+        self._format_station_ids()
+
+    def save(self, *args, **kwargs):
+        # Direct ORM writes from FreeRADIUS serializers can bypass clean().
+        self._format_station_ids(kwargs.get("update_fields"))
+        return super().save(*args, **kwargs)
+
+
+class AbstractRadiusAccounting(StationIdMixin, OrgMixin, models.Model):
     session_id = models.CharField(
         verbose_name=_("session ID"),
         max_length=64,
@@ -663,7 +682,7 @@ class AbstractRadiusAccounting(OrgMixin, models.Model):
                 closed_sessions = list(
                     cls.objects.select_for_update()
                     .filter(
-                        called_station_id=called_station_id,
+                        called_station_id=format_station_id(called_station_id),
                         stop_time__isnull=True,
                     )
                     .only(
@@ -927,7 +946,7 @@ class AbstractRadiusGroupReply(
         return str(self.groupname)
 
 
-class AbstractRadiusPostAuth(OrgMixin, UUIDModel):
+class AbstractRadiusPostAuth(StationIdMixin, OrgMixin, UUIDModel):
     username = models.CharField(verbose_name=_("username"), max_length=64)
     password = models.CharField(
         verbose_name=_("password"), max_length=64, db_column="pass", blank=True

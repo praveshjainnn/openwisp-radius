@@ -399,6 +399,32 @@ class TestFreeradiusApi(AcctMixin, ApiTokenMixin, BaseTestCase):
         )
         self.assertEqual(response.status_code, 401)
 
+    @mock.patch.object(app_settings, "STATION_ID_MAC_FORMAT", "colon")
+    @mock.patch("openwisp_radius.receivers.send_login_email.delay")
+    def test_station_id_format(self, send_login_email):
+        ids = dict(
+            called_station_id="AA-BB-CC-DD-EE-FF", calling_station_id="1122334455AA"
+        )
+        params = self._get_postauth_params(**ids)
+        response = self.client.post(
+            reverse("radius:postauth"), params, HTTP_AUTHORIZATION=self.auth_header
+        )
+        self.assertEqual(response.status_code, 201)
+        data = self._prep_start_acct_data()
+        data.update(ids)
+        data["start_time"] = START_DATE
+        response = self.post_json(data)
+        self.assertEqual(response.status_code, 201)
+        for model in (RadiusPostAuth, RadiusAccounting):
+            with self.subTest(model=model):
+                record = model.objects.get()
+                self.assertEqual(record.called_station_id, "aa:bb:cc:dd:ee:ff")
+                self.assertEqual(record.calling_station_id, "11:22:33:44:55:aa")
+        closed = RadiusAccounting._close_stale_sessions_on_nas_boot(
+            ids["called_station_id"]
+        )
+        self.assertEqual(closed, 1)
+
     def test_postauth_accept_201(self):
         self.assertEqual(RadiusPostAuth.objects.all().count(), 0)
         params = self._get_postauth_params()

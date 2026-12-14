@@ -287,6 +287,31 @@ This instance is used for storing csv files of batch imports of users.
 By default, an instance of
 ``private_storage.storage.files.PrivateFileSystemStorage`` is used.
 
+``OPENWISP_RADIUS_STATION_ID_MAC_FORMAT``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Default**: ``None`` (preserve the received station IDs)
+
+Use this setting to store standalone MAC addresses consistently in
+``called_station_id`` and ``calling_station_id`` on accounting and
+post-auth records. For example:
+
+.. code-block:: python
+
+    OPENWISP_RADIUS_STATION_ID_MAC_FORMAT = "colon"
+
+The input can use colons, hyphens or no separators. Choose one of the
+following output formats:
+
+- ``"colon"`` produces ``aa:bb:cc:dd:ee:ff``.
+- ``"hyphen"`` produces ``AA-BB-CC-DD-EE-FF``.
+- ``"compact"`` produces ``aabbccddeeff``.
+
+Other identifiers, including MAC addresses with an appended SSID, are
+preserved. Changing this setting does not rewrite existing rows. Plan the
+change when there are no active sessions so session lookups use the same
+format as the stored identifiers.
+
 .. _openwisp_radius_called_station_ids:
 
 ``OPENWISP_RADIUS_CALLED_STATION_IDS``

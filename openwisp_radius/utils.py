@@ -3,6 +3,7 @@ import ipaddress
 import logging
 import math
 import os
+import re
 from datetime import timedelta
 from io import BytesIO, StringIO
 
@@ -30,6 +31,25 @@ DEFAULT_SESSION_TIME_LIMIT = "10800"  # seconds
 DEFAULT_SESSION_TRAFFIC_LIMIT = "3000000000"  # bytes (octets)
 
 logger = logging.getLogger(__name__)
+
+
+def format_station_id(value):
+    """Format standalone MAC addresses, preserving opaque and composite IDs."""
+    style = app_settings.STATION_ID_MAC_FORMAT
+    if (
+        not style
+        or not value
+        or not re.fullmatch(
+            r"[0-9a-f]{2}([:-]?)[0-9a-f]{2}(?:\1[0-9a-f]{2}){4}", value, re.I
+        )
+    ):
+        return value
+    address = bytes.fromhex(value.replace(":", "").replace("-", ""))
+    if style == "hyphen":
+        return address.hex("-").upper()
+    if style == "colon":
+        return address.hex(":")
+    return address.hex()
 
 
 def load_model(model):

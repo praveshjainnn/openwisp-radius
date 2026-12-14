@@ -59,6 +59,30 @@ class TestNas(BaseTestCase):
 
 
 class TestRadiusAccounting(FileMixin, BaseTestCase):
+    def test_clean_station_ids(self):
+        for style, expected in (
+            (None, "Aa:Bb:CC:dd:EE:ff"),
+            ("hyphen", "AA-BB-CC-DD-EE-FF"),
+            ("compact", "aabbccddeeff"),
+            ("colon", "aa:bb:cc:dd:ee:ff"),
+        ):
+            with self.subTest(style=style), mock.patch.object(
+                app_settings, "STATION_ID_MAC_FORMAT", style
+            ):
+                record = RadiusAccounting(
+                    called_station_id="Aa:Bb:CC:dd:EE:ff", calling_station_id="office"
+                )
+                record.clean()
+                self.assertEqual(record.called_station_id, expected)
+                self.assertEqual(record.calling_station_id, "office")
+                auth = RadiusPostAuth(
+                    called_station_id="AA-BB-CC-DD-EE-FF:office",
+                    calling_station_id=None,
+                )
+                auth.clean()
+                self.assertEqual(auth.called_station_id, "AA-BB-CC-DD-EE-FF:office")
+                self.assertIsNone(auth.calling_station_id)
+
     def test_formatted_octets(self):
         cases = [
             (None, None),

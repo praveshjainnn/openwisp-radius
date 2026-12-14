@@ -156,6 +156,12 @@ try:
 except ImportError:
     raise ImproperlyConfigured("Failed to import PRIVATE_STORAGE_INSTANCE")
 
+STATION_ID_MAC_FORMAT = get_settings_value("STATION_ID_MAC_FORMAT", None)
+if STATION_ID_MAC_FORMAT not in (None, "colon", "hyphen", "compact"):
+    raise ImproperlyConfigured(
+        "OPENWISP_RADIUS_STATION_ID_MAC_FORMAT must be None, colon, hyphen or compact."
+    )
+
 CALLED_STATION_IDS = get_settings_value("CALLED_STATION_IDS", {})
 
 for organization in CALLED_STATION_IDS.keys():  # pragma: no cover

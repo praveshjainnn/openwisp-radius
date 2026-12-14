@@ -32,6 +32,7 @@ from ..counters.exceptions import MaxQuotaReached
 from ..signals import radius_accounting_success
 from ..utils import (
     execute_counter_checks,
+    format_station_id,
     get_client_ip,
     get_group_checks,
     get_group_replies,
@@ -137,7 +138,9 @@ class FreeradiusApiAuthentication(BaseAuthentication):
         # Get the most recent open session for the roaming user
         open_session = (
             RadiusAccounting.objects.select_related("organization__radius_settings")
-            .filter(calling_station_id=calling_station_id, stop_time=None)
+            .filter(
+                calling_station_id=format_station_id(calling_station_id), stop_time=None
+            )
             .order_by("-start_time")
             .first()
         )
@@ -381,8 +384,8 @@ class AuthorizeView(GenericAPIView, IDVerificationHelper):
         # of the same client on the same NAS.
         if called_station_id and calling_station_id:
             open_sessions = open_sessions.exclude(
-                called_station_id=called_station_id,
-                calling_station_id=calling_station_id,
+                called_station_id=format_station_id(called_station_id),
+                calling_station_id=format_station_id(calling_station_id),
             )
         open_sessions = open_sessions.count()
         if open_sessions >= max_simultaneous:
